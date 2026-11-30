@@ -1,0 +1,93 @@
+name: Build release packages
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 'true'
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            rid: win-x64
+          - runner: macos-15
+            rid: osx-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish self-contained executable
+        shell: bash
+        run: |
+          version=$(dotnet msbuild PngToJpegConverter.csproj -getProperty:Version -nologo | tr -d '\r')
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          dotnet publish PngToJpegConverter.csproj -c Release -r "${{ matrix.rid }}" \
+            --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:DebugType=None -p:DebugSymbols=false -o publish
+
+      - name: Verify and package Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path publish/PngToJpegConverter.exe).Path
+          Add-Type -AssemblyName System.Drawing
+          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
+          $bitmap = $icon.ToBitmap()
+          $pixel = $bitmap.GetPixel([int]($bitmap.Width / 7), [int]($bitmap.Height / 2))
+          if ($pixel.B -le $pixel.R -or $pixel.R -le $pixel.G) { throw 'Expected the purple Framepress icon in the executable.' }
+          $bitmap.Dispose()
+          $icon.Dispose()
+
+          $app = Start-Process -FilePath $exe -PassThru
+          try {
+            $timeout = [DateTime]::UtcNow.AddSeconds(60)
+            do {
+              Start-Sleep -Milliseconds 300
+              $app.Refresh()
+              if ($app.HasExited) { throw "App exited with code $($app.ExitCode)." }
+            } while (!$app.MainWindowTitle -and [DateTime]::UtcNow -lt $timeout)
+            if ($app.MainWindowTitle -notlike 'Framepress*') { throw 'Framepress window did not appear.' }
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
+          Compress-Archive -LiteralPath $exe -DestinationPath "PngToJpegConverter-v$env:VERSION-win-x64.zip"
+
+      - name: Assemble, sign and verify macOS application
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          test "$(uname -m)" = arm64
+          app="Framepress.app"
+          contents="$app/Contents"
+          mkdir -p "$contents/MacOS" "$contents/Resources"
+          cp publish/PngToJpegConverter "$contents/MacOS/"
+          cp Assets/Framepress.icns "$contents/Resources/"
+          cp packaging/macos/Info.plist "$contents/Info.plist"
+          plutil -insert CFBundleShortVersionString -string "$VERSION" "$contents/Info.plist"
+          plutil -insert CFBundleVersion -string "$VERSION" "$contents/Info.plist"
+          icon=$(plutil -extract CFBundleIconFile raw "$contents/Info.plist")
+          iconutil -c iconset "$contents/Resources/$icon" -o "$RUNNER_TEMP/Framepress.iconset"
+          lipo -verify_arch arm64 "$contents/MacOS/PngToJpegConverter"
+          codesign --force --sign - "$app"
+          codesign --verify --strict --verbose "$app"
+          "$contents/MacOS/PngToJpegConverter" &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          sleep 8
+          kill -0 "$app_pid"
+          ditto -c -k --keepParent "$app" "PngToJpegConverter-v$VERSION-macos-arm64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.rid }}
+          path: PngToJpegConverter-v*.zip
+          compression-level: 0
+          if-no-files-found: error

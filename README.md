@@ -2,6 +2,10 @@
 
 一款基於 Avalonia 的桌面小程式，可批次選取圖片、輸入圖片網址，並轉換成 JPEG。
 
+## 下載
+
+Windows x64 和 Apple Silicon Mac 都可下載內含 .NET 執行環境的 ZIP。解壓縮後，在 Windows 執行 `PngToJpegConverter.exe`，在 macOS 開啟 `Framepress.app`。[下載最新版本](https://github.com/goldshoot0720/avaloniaPNGtoJPEGconverter/releases/latest)
+
 ## 功能
 
 - 可一次多選任意數量的圖片檔案

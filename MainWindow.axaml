@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="PngToJpegConverter.MainWindow"
+        Icon="/Assets/Framepress.png"
         Title="Framepress · JPEG 批次轉換" Width="1070" Height="770"
         MinWidth="440" MinHeight="470" Background="#F6F5F8" Foreground="#242237"
         FontFamily="Inter, Microsoft JhengHei UI, PingFang TC, Noto Sans CJK TC, sans-serif"
@@ -45,10 +46,7 @@
     <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
       <Grid ColumnDefinitions="Auto,*" Height="62" Margin="28,0" MaxWidth="1410">
         <StackPanel Orientation="Horizontal" Spacing="11" VerticalAlignment="Center">
-          <Border Background="#694AC8" CornerRadius="9" Width="33" Height="33">
-            <Path Data="{StaticResource Layers}" Classes="icon" Width="21" Height="21"
-                  Stroke="White" StrokeThickness="2" HorizontalAlignment="Center" />
-          </Border>
+          <Image Source="/Assets/Framepress.png" Width="35" Height="35" />
           <TextBlock Text="Framepress" FontSize="22" FontWeight="Bold" LetterSpacing="-0.85"
                      VerticalAlignment="Center" />
           <TextBlock x:Name="BrandDescriptor" Text="影像轉檔工具" Classes="muted"
