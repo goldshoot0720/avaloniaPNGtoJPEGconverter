@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -29,16 +30,58 @@ public partial class MainWindow : Window
         Timeout = TimeSpan.FromSeconds(30)
     };
 
-    private readonly List<SourceImage> _sources = new();
+    private readonly ObservableCollection<SourceImage> _sources = new();
     private readonly List<string> _temporaryFiles = new();
     private string? _inputFolderPath;
     private string? _outputFolderPath;
+    private bool _isBusy;
+    private static readonly IBrush ReadyColor = Brush.Parse("#49765D");
+    private static readonly IBrush WorkingColor = Brush.Parse("#6848C6");
+    private static readonly IBrush ErrorColor = Brush.Parse("#A53D46");
 
     public MainWindow()
     {
         InitializeComponent();
+        SelectedFilesList.ItemsSource = _sources;
+        QualitySlider.PropertyChanged += QualitySlider_PropertyChanged;
+        DropZone.AddHandler(DragDrop.DragOverEvent, DropZone_DragOver);
+        DropZone.AddHandler(DragDrop.DragLeaveEvent, (_, _) => SetDropHighlight(false));
+        DropZone.AddHandler(DragDrop.DropEvent, DropZone_Drop);
         UpdateQualityText();
         RefreshSelectionState();
+        LoadPreview();
+    }
+
+    private void WorkspaceScroll_SizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        bool compact = e.NewSize.Width < 800;
+        Classes.Set("compact", compact);
+        Classes.Set("small", e.NewSize.Width < 520);
+        Workspace.Height = compact ? double.NaN : Math.Max(560, e.NewSize.Height - Workspace.Margin.Top - Workspace.Margin.Bottom);
+    }
+
+    private void DropZone_DragOver(object? sender, DragEventArgs e)
+    {
+        bool canDrop = !_isBusy && e.DataTransfer.Formats.Contains(DataFormat.File);
+        e.DragEffects = canDrop ? DragDropEffects.Copy : DragDropEffects.None;
+        SetDropHighlight(canDrop);
+        e.Handled = true;
+    }
+
+    private void SetDropHighlight(bool active)
+    {
+        DropZone.Classes.Set("dragging", active);
+        DropTitle.Text = active ? "放開以匯入圖片" : "拖曳圖片至此";
+    }
+
+    private async void DropZone_Drop(object? sender, DragEventArgs e)
+    {
+        SetDropHighlight(false);
+        e.Handled = true;
+        if (!_isBusy && e.DataTransfer.TryGetFiles() is { } items)
+        {
+            await AddLocalSourcesAsync(items.Select(item => item.TryGetLocalPath()).OfType<string>().ToArray());
+        }
     }
 
     private async void ChooseFilesButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -50,12 +93,7 @@ public partial class MainWindow : Window
             FileTypeFilter = new[] { ImageFileType }
         });
 
-        var paths = files
-            .Select(file => file.Path.LocalPath)
-            .Where(path => !string.IsNullOrWhiteSpace(path))
-            .Cast<string>();
-
-        AddLocalSources(paths);
+        await AddLocalSourcesAsync(files.Select(file => file.TryGetLocalPath()).OfType<string>().ToArray());
     }
 
     private async void ChooseInputFolderButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -72,20 +110,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        _inputFolderPath = folderPath;
-        var searchOption = IncludeSubfoldersCheckBox.IsChecked == true
-            ? SearchOption.AllDirectories
-            : SearchOption.TopDirectoryOnly;
-
-        try
-        {
-            var paths = Directory.EnumerateFiles(folderPath, "*.*", searchOption);
-            AddLocalSources(paths);
-        }
-        catch (Exception ex)
-        {
-            ShowError($"無法讀取輸入資料夾：{ex.Message}");
-        }
+        await AddLocalSourcesAsync(new[] { folderPath });
     }
 
     private async void ChooseOutputFolderButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -104,7 +129,8 @@ public partial class MainWindow : Window
 
         _outputFolderPath = folderPath;
         OutputFolderText.Text = folderPath;
-        StatusText.Text = "";
+        DefaultOutputHint.IsVisible = false;
+        SetStatus("已更新輸出資料夾");
     }
 
     private async void AddUrlButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -116,13 +142,14 @@ public partial class MainWindow : Window
     {
         if (e.Key == Key.Enter)
         {
+            e.Handled = true;
             await AddUrlSourceAsync();
         }
     }
 
     private async void ConvertButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (_sources.Count == 0)
+        if (_isBusy || _sources.Count == 0)
         {
             return;
         }
@@ -140,55 +167,82 @@ public partial class MainWindow : Window
         if (e.Property == Slider.ValueProperty)
         {
             UpdateQualityText();
-            StatusText.Text = "";
         }
     }
 
-    private void AddLocalSources(IEnumerable<string> paths)
+    private async Task AddLocalSourcesAsync(string[] paths)
     {
+        if (_isBusy || paths.Length == 0)
+        {
+            return;
+        }
+
         var existing = new HashSet<string>(_sources.Select(source => source.Identity), StringComparer.OrdinalIgnoreCase);
-        var added = 0;
-
-        foreach (var path in paths)
+        var options = new EnumerationOptions
         {
-            if (!File.Exists(path) || !existing.Add(path))
+            RecurseSubdirectories = IncludeSubfoldersCheckBox.IsChecked == true,
+            IgnoreInaccessible = true,
+            AttributesToSkip = FileAttributes.ReparsePoint
+        };
+        SetBusy(true);
+        SetStatus("正在讀取圖片…", WorkingColor);
+
+        try
+        {
+            var images = await Task.Run(() =>
             {
-                continue;
-            }
+                var images = new List<SourceImage>();
+                foreach (var path in paths)
+                {
+                    IEnumerable<string> files = Directory.Exists(path)
+                        ? Directory.EnumerateFiles(path, "*", options)
+                        : new[] { path };
+                    foreach (var file in files.Where(existing.Add))
+                    {
+                        try
+                        {
+                            images.Add(SourceImage.FromLocalFile(file, GetImageInfo(file)));
+                        }
+                        catch (InvalidOperationException)
+                        {
+                            // Folders may contain files that are not images.
+                        }
+                    }
+                }
+                return images;
+            });
 
-            try
+            foreach (var image in images)
             {
-                _ = GetImageInfo(path);
-                _sources.Add(SourceImage.FromLocalFile(path));
-                added++;
+                _sources.Add(image);
             }
-            catch
+            _inputFolderPath = paths.LastOrDefault(Directory.Exists) ?? _inputFolderPath;
+            if (images.Count > 0)
             {
-                existing.Remove(path);
+                SetStatus($"已加入 {images.Count:N0} 張圖片");
             }
+            else
+            {
+                ShowError("沒有可新增的圖片，請檢查檔案格式或是否已在清單中。");
+            }
+            RefreshSelectionState();
         }
-
-        RefreshSelectionState();
-
-        if (added == 0 && _sources.Count == 0)
+        catch (Exception ex)
         {
-            ShowError("沒有找到可支援的圖片檔案。若檔案格式仍無法辨識，請手動安裝 ImageMagick 後再試。");
+            ShowError($"無法匯入圖片：{ex.Message}");
         }
-        else if (added == 0)
+        finally
         {
-            StatusText.Text = "沒有新增檔案，可能已在清單中。";
+            SetBusy(false);
         }
-        else
-        {
-            StatusText.Foreground = Brushes.ForestGreen;
-            StatusText.Text = $"已新增 {added:N0} 個圖片檔案。";
-        }
-
-        LoadPreview();
     }
 
     private async Task AddUrlSourceAsync()
     {
+        if (_isBusy)
+        {
+            return;
+        }
         var url = ImageUrlTextBox.Text?.Trim();
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -198,7 +252,12 @@ public partial class MainWindow : Window
 
         if (File.Exists(url))
         {
-            AddLocalImagePathFromTextBox(url);
+            var count = _sources.Count;
+            await AddLocalSourcesAsync(new[] { Path.GetFullPath(url) });
+            if (_sources.Count > count)
+            {
+                ImageUrlTextBox.Text = "";
+            }
             return;
         }
 
@@ -216,8 +275,7 @@ public partial class MainWindow : Window
         }
 
         SetBusy(true);
-        StatusText.Foreground = Brushes.ForestGreen;
-        StatusText.Text = "正在下載圖片...";
+        SetStatus("正在下載圖片…", WorkingColor);
 
         try
         {
@@ -226,13 +284,11 @@ public partial class MainWindow : Window
             var displayName = GetDisplayNameFromUrl(downloadedImage.SourceUri, _sources.Count + 1);
 
             _temporaryFiles.Add(downloadedImage.TempPath);
-            _sources.Add(SourceImage.FromUrl(downloadedImage.TempPath, uri.AbsoluteUri, displayName));
+            _sources.Add(SourceImage.FromUrl(downloadedImage.TempPath, uri.AbsoluteUri, displayName, imageInfo));
 
             ImageUrlTextBox.Text = "";
+            SetStatus($"已加入網址圖片：{displayName}");
             RefreshSelectionState();
-            LoadPreview();
-            StatusText.Foreground = Brushes.ForestGreen;
-            StatusText.Text = $"已加入網址圖片：{displayName}，{imageInfo.Width:N0} x {imageInfo.Height:N0} px";
         }
         catch (Exception ex)
         {
@@ -241,31 +297,6 @@ public partial class MainWindow : Window
         finally
         {
             SetBusy(false);
-        }
-    }
-
-    private void AddLocalImagePathFromTextBox(string path)
-    {
-        try
-        {
-            _ = GetImageInfo(path);
-            var existing = new HashSet<string>(_sources.Select(source => source.Identity), StringComparer.OrdinalIgnoreCase);
-            if (!existing.Add(path))
-            {
-                ShowError("這個本機圖片已在清單中。");
-                return;
-            }
-
-            _sources.Add(SourceImage.FromLocalFile(path));
-            ImageUrlTextBox.Text = "";
-            RefreshSelectionState();
-            LoadPreview();
-            StatusText.Foreground = Brushes.ForestGreen;
-            StatusText.Text = $"已加入本機圖片：{Path.GetFileName(path)}";
-        }
-        catch (Exception ex)
-        {
-            ShowError($"無法加入本機圖片：{ex.Message}");
         }
     }
 
@@ -304,7 +335,7 @@ public partial class MainWindow : Window
         var mediaType = response.Content.Headers.ContentType?.MediaType;
         if (mediaType is not null && !mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException($"網址沒有直接回傳圖片，Content-Type 是 {mediaType}。請複製圖片本身的直接連結，或先下載後用「選擇 PNG 檔案」加入。");
+            throw new InvalidOperationException($"網址沒有直接回傳圖片，Content-Type 是 {mediaType}。請複製圖片的直接連結，或先下載後用「選擇圖片」加入。");
         }
 
         var tempDirectory = Path.Combine(Path.GetTempPath(), "PngToJpegConverter");
@@ -388,7 +419,10 @@ public partial class MainWindow : Window
     private async Task ConvertAllAsync()
     {
         SetBusy(true);
-        StatusText.Foreground = Brushes.ForestGreen;
+        ConversionProgress.Maximum = _sources.Count;
+        ConversionProgress.Value = 0;
+        ConversionProgress.IsVisible = true;
+        ConvertLabel.Text = "轉換中…";
 
         var quality = (int)Math.Round(QualitySlider.Value);
         var usedOutputs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -399,11 +433,11 @@ public partial class MainWindow : Window
         {
             foreach (var source in _sources)
             {
-                var outputPath = GetOutputPath(source, usedOutputs);
-                StatusText.Text = $"正在轉換 {completed + failed + 1:N0} / {_sources.Count:N0}...";
+                SetStatus($"正在轉換 {completed + failed + 1:N0} / {_sources.Count:N0}", WorkingColor);
 
                 try
                 {
+                    var outputPath = GetOutputPath(source, usedOutputs);
                     await Task.Run(() => ConvertImageToJpeg(source.FilePath, outputPath, quality));
                     completed++;
                 }
@@ -411,41 +445,52 @@ public partial class MainWindow : Window
                 {
                     failed++;
                 }
+                ConversionProgress.Value = completed + failed;
             }
 
-            StatusText.Foreground = failed == 0 ? Brushes.ForestGreen : Brushes.DarkOrange;
-            StatusText.Text = failed == 0
-                ? $"完成：已轉換 {completed:N0} 個檔案。"
-                : $"完成：成功 {completed:N0} 個，失敗 {failed:N0} 個。";
+            if (failed == 0)
+            {
+                SetStatus($"轉換完成，已輸出 {completed:N0} 張 JPEG");
+            }
+            else
+            {
+                ShowError($"轉換結束，成功 {completed:N0} 張，失敗 {failed:N0} 張");
+            }
         }
         finally
         {
+            ConversionProgress.IsVisible = false;
             SetBusy(false);
         }
     }
 
+    private void SelectedFilesList_SelectionChanged(object? sender, SelectionChangedEventArgs e) => LoadPreview();
+
     private void LoadPreview()
     {
-        var firstSource = _sources.FirstOrDefault();
-        if (firstSource is null)
+        var previous = PreviewImage.Source as Bitmap;
+        PreviewImage.Source = null;
+        previous?.Dispose();
+        var selected = SelectedFilesList.SelectedItem as SourceImage;
+        EmptyPreview.IsVisible = true;
+        ImageInfoText.IsVisible = selected is not null;
+        if (selected is null)
         {
-            PreviewImage.Source = null;
-            ImageInfoText.Text = "等待選取圖片";
+            PreviewHint.Text = "等待選取圖片";
+            ImageInfoText.Text = "";
             return;
         }
 
+        ImageInfoText.Text = $"{selected.DisplayName}  ·  {selected.Size.Width:N0} × {selected.Size.Height:N0} px";
         try
         {
-            var imageInfo = GetImageInfo(firstSource.FilePath);
-            var previewPath = GetPreviewPath(firstSource.FilePath);
-            using var previewStream = File.OpenRead(previewPath);
-            PreviewImage.Source = new Bitmap(previewStream);
-            ImageInfoText.Text = $"預覽：{firstSource.DisplayName}，{imageInfo.Width:N0} x {imageInfo.Height:N0} px";
+            PreviewImage.Source = CreatePreviewBitmap(selected);
+            EmptyPreview.IsVisible = false;
         }
         catch (Exception ex)
         {
-            PreviewImage.Source = null;
-            ShowError(ex.Message);
+            PreviewHint.Text = "無法顯示預覽";
+            ShowError($"無法預覽 {selected.DisplayName}：{ex.Message}");
         }
     }
 
@@ -545,7 +590,7 @@ public partial class MainWindow : Window
             (source.IsUrlSource ? AppContext.BaseDirectory : Path.GetDirectoryName(source.FilePath)) ??
             AppContext.BaseDirectory;
 
-        var fileName = SanitizeFileName(Path.GetFileNameWithoutExtension(source.OutputBaseName));
+        var fileName = SanitizeFileName(Path.GetFileNameWithoutExtension(source.DisplayName));
         if (string.IsNullOrWhiteSpace(fileName))
         {
             fileName = "converted-image";
@@ -573,42 +618,58 @@ public partial class MainWindow : Window
 
     private void RefreshSelectionState()
     {
-        SelectedFilesList.ItemsSource = _sources.Select(source => source.DisplayName).ToList();
-        SourceSummaryText.Text = _sources.Count == 0
-            ? "尚未選擇檔案、資料夾或網址"
-            : $"已加入 {_sources.Count:N0} 張圖片";
+        SourceSummaryText.Text = $"{_sources.Count:N0}";
+        EmptyQueue.IsVisible = _sources.Count == 0;
+        InputFolderText.IsVisible = _inputFolderPath is not null;
         InputFolderText.Text = _inputFolderPath is null ? "" : $"輸入資料夾：{_inputFolderPath}";
-        ConvertButton.IsEnabled = _sources.Count > 0;
+        if (_sources.Count > 0 && SelectedFilesList.SelectedIndex < 0)
+        {
+            SelectedFilesList.SelectedIndex = 0;
+        }
+        UpdateActions();
     }
 
     private void ClearSelection()
     {
+        SelectedFilesList.SelectedIndex = -1;
         _sources.Clear();
         _inputFolderPath = null;
-        PreviewImage.Source = null;
-        StatusText.Text = "";
+        SetStatus("準備就緒");
         ImageUrlTextBox.Text = "";
         RefreshSelectionState();
-        ImageInfoText.Text = "等待選取圖片";
         DeleteTemporaryFiles();
     }
 
     private void SetBusy(bool isBusy)
     {
+        _isBusy = isBusy;
         ChooseFilesButton.IsEnabled = !isBusy;
         ChooseInputFolderButton.IsEnabled = !isBusy;
         ChooseOutputFolderButton.IsEnabled = !isBusy;
         AddUrlButton.IsEnabled = !isBusy;
         ImageUrlTextBox.IsEnabled = !isBusy;
-        ClearButton.IsEnabled = !isBusy;
-        ConvertButton.IsEnabled = !isBusy && _sources.Count > 0;
+        IncludeSubfoldersCheckBox.IsEnabled = !isBusy;
+        QualitySlider.IsEnabled = !isBusy;
+        UpdateActions();
     }
 
-    private void ShowError(string message)
+    private void UpdateActions()
     {
-        StatusText.Foreground = Brushes.Firebrick;
+        ConvertButton.IsEnabled = !_isBusy && _sources.Count > 0;
+        ClearButton.IsEnabled = !_isBusy && (_sources.Count > 0 || _inputFolderPath is not null);
+        if (!ConversionProgress.IsVisible)
+        {
+            ConvertLabel.Text = _sources.Count == 0 ? "轉換成 JPEG" : $"轉換 {_sources.Count:N0} 張圖片為 JPEG";
+        }
+    }
+
+    private void SetStatus(string message, IBrush? color = null)
+    {
+        StatusDot.Fill = color ?? ReadyColor;
         StatusText.Text = message;
     }
+
+    private void ShowError(string message) => SetStatus(message, ErrorColor);
 
     private void UpdateQualityText()
     {
@@ -677,27 +738,33 @@ public partial class MainWindow : Window
         return fileName.Trim();
     }
 
-    private string GetPreviewPath(string sourcePath)
+    private static Bitmap CreatePreviewBitmap(SourceImage source)
     {
+        const int maxSide = 1000;
         try
         {
-            using var stream = File.OpenRead(sourcePath);
-            using var _ = new Bitmap(stream);
-            return sourcePath;
+            using var stream = File.OpenRead(source.FilePath);
+            if (source.Size.Width >= source.Size.Height && source.Size.Width > maxSide)
+            {
+                return Bitmap.DecodeToWidth(stream, maxSide);
+            }
+            return source.Size.Height > maxSide ? Bitmap.DecodeToHeight(stream, maxSide) : new Bitmap(stream);
         }
         catch
         {
-            var tempDirectory = Path.Combine(Path.GetTempPath(), "PngToJpegConverter");
-            Directory.CreateDirectory(tempDirectory);
-            var previewPath = Path.Combine(tempDirectory, $"{Guid.NewGuid():N}-preview.jpg");
-            ConvertImageToJpegWithMagick(sourcePath, previewPath, 95);
-            _temporaryFiles.Add(previewPath);
-            return previewPath;
+            using var image = new MagickImage(source.FilePath);
+            image.AutoOrient();
+            image.Thumbnail(new MagickGeometry(maxSide, maxSide) { Greater = true });
+            using var stream = new MemoryStream();
+            image.Write(stream, MagickFormat.Png);
+            stream.Position = 0;
+            return new Bitmap(stream);
         }
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        (PreviewImage.Source as Bitmap)?.Dispose();
         DeleteTemporaryFiles();
         base.OnClosed(e);
     }
@@ -706,18 +773,20 @@ public partial class MainWindow : Window
         string FilePath,
         string Identity,
         string DisplayName,
-        string OutputBaseName,
-        bool IsUrlSource)
+        bool IsUrlSource,
+        ImageSize Size)
     {
-        public static SourceImage FromLocalFile(string path)
+        public string OriginLabel => IsUrlSource ? "網址" : "本機";
+
+        public static SourceImage FromLocalFile(string path, ImageSize size)
         {
             var fileName = Path.GetFileName(path);
-            return new SourceImage(path, path, fileName, fileName, false);
+            return new SourceImage(path, path, fileName, false, size);
         }
 
-        public static SourceImage FromUrl(string tempPath, string url, string displayName)
+        public static SourceImage FromUrl(string tempPath, string url, string displayName, ImageSize size)
         {
-            return new SourceImage(tempPath, url, $"網址：{displayName}", displayName, true);
+            return new SourceImage(tempPath, url, displayName, true, size);
         }
     }
 

@@ -1,0 +1,138 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <SolidColorBrush x:Key="Ink" Color="#242237" />
+    <SolidColorBrush x:Key="Muted" Color="#686779" />
+    <SolidColorBrush x:Key="Line" Color="#E1DFE8" />
+    <SolidColorBrush x:Key="Violet" Color="#6848C6" />
+    <SolidColorBrush x:Key="SoftViolet" Color="#F0EBFC" />
+    <StreamGeometry x:Key="Layers">M2,8 L12,3 L22,8 L12,13 Z M2,12 L12,17 L22,12 M2,16 L12,21 L22,16</StreamGeometry>
+    <StreamGeometry x:Key="Picture">M4,3 H20 Q22,3 22,5 V19 Q22,21 20,21 H4 Q2,21 2,19 V5 Q2,3 4,3 Z M3,17 L8,12 L12,16 L16,11 L22,17 M8.5,7.5 A1.5,1.5 0 1 1 5.5,7.5 A1.5,1.5 0 1 1 8.5,7.5 Z</StreamGeometry>
+    <StreamGeometry x:Key="Folder">M2,7 V5 Q2,3 4,3 H9 L12,6 H20 Q22,6 22,8 V18 Q22,20 20,20 H4 Q2,20 2,18 Z M3,9 H21</StreamGeometry>
+    <StreamGeometry x:Key="Link">M10,14 L14,10 M8,16 L7,17 A3.5,3.5 0 0 1 2,12 L7,7 A3.5,3.5 0 0 1 12,7 M16,8 L17,7 A3.5,3.5 0 0 1 22,12 L17,17 A3.5,3.5 0 0 1 12,17</StreamGeometry>
+    <StreamGeometry x:Key="Plus">M12,4 V20 M4,12 H20</StreamGeometry>
+    <StreamGeometry x:Key="Trash">M3,6 H21 M9,6 V3 H15 V6 M5,6 L6,20 H18 L19,6 M10,10 V16 M14,10 V16</StreamGeometry>
+    <StreamGeometry x:Key="Frame">M2,8 V4 Q2,2 4,2 H8 M16,2 H20 Q22,2 22,4 V8 M22,16 V20 Q22,22 20,22 H16 M8,22 H4 Q2,22 2,20 V16</StreamGeometry>
+    <StreamGeometry x:Key="Adjust">M2,7 H7 M13,7 H22 M2,17 H14 M20,17 H22 M13,7 A3,3 0 1 1 7,7 A3,3 0 1 1 13,7 Z M20,17 A3,3 0 1 1 14,17 A3,3 0 1 1 20,17 Z</StreamGeometry>
+    <StreamGeometry x:Key="Arrow">M3,12 H21 M14,5 L21,12 L14,19</StreamGeometry>
+    <DrawingBrush x:Key="Checkerboard" TileMode="Tile" DestinationRect="0,0,18,18"
+                  SourceRect="0,0,18,18" Stretch="None">
+      <DrawingBrush.Drawing>
+        <DrawingGroup>
+          <GeometryDrawing Brush="#F6F5F9" Geometry="M0,0 H18 V18 H0 Z" />
+          <GeometryDrawing Brush="#EDECF2" Geometry="M0,0 H9 V9 H0 Z M9,9 H18 V18 H9 Z" />
+        </DrawingGroup>
+      </DrawingBrush.Drawing>
+    </DrawingBrush>
+  </Styles.Resources>
+
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{StaticResource Muted}" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="White" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="15" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Path.icon">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="Stretch" Value="Uniform" />
+    <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground, FallbackValue=#686779}" />
+    <Setter Property="StrokeThickness" Value="1.7" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Path.sectionIcon">
+    <Setter Property="Stroke" Value="{StaticResource Violet}" />
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+  </Style>
+  <Style Selector="Button">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Padding" Value="12,5" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Background" Value="White" />
+    <Setter Property="Foreground" Value="{StaticResource Ink}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+  </Style>
+  <Style Selector="Button.browse">
+    <Setter Property="Foreground" Value="#342652" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Button.browse:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#EFE9FC" />
+  </Style>
+  <Style Selector="Button.ghost">
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Background" Value="#18FFFFFF" />
+    <Setter Property="BorderBrush" Value="#78FFFFFF" />
+  </Style>
+  <Style Selector="Button.ghost:pointerover /template/ ContentPresenter, Button.ghost:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#51416E" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.quiet">
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="7,3" />
+    <Setter Property="Foreground" Value="{StaticResource Muted}" />
+  </Style>
+  <Style Selector="Button.tinted">
+    <Setter Property="Background" Value="{StaticResource SoftViolet}" />
+    <Setter Property="Foreground" Value="#5F40AE" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Button.quiet:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="#A09AA8" />
+  </Style>
+  <Style Selector="Button.convert:disabled Path.icon, Button.quiet:disabled Path.icon">
+    <Setter Property="Stroke" Value="#958C9F" />
+  </Style>
+  <Style Selector="Button.convert">
+    <Setter Property="Background" Value="{StaticResource Violet}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Height" Value="42" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Button.convert:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#5739B2" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.convert:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#432D8A" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.convert:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="#E5DFF1" />
+    <Setter Property="Foreground" Value="#746983" />
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="11,6" />
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource SoftViolet}" />
+  </Style>
+</Styles>

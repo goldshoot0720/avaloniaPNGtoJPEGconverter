@@ -1,182 +1,286 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="PngToJpegConverter.MainWindow"
-        Title="圖片轉 JPEG 批次轉換器"
-        Width="900"
-        Height="680"
-        MinWidth="760"
-        MinHeight="600"
-        Background="#F6F7F9"
-        CanResize="True">
-  <Grid RowDefinitions="Auto,*" Margin="28" RowSpacing="22">
-    <StackPanel Spacing="6">
-      <TextBlock Text="圖片轉 JPEG 批次轉換器"
-                 FontSize="28"
-                 FontWeight="SemiBold"
-                 Foreground="#171A1F" />
-      <TextBlock Text="多選圖片檔案、選擇資料夾，或輸入圖片網址後轉換成 JPEG。"
-                 FontSize="14"
-                 Foreground="#626B79" />
-    </StackPanel>
+        Title="Framepress · JPEG 批次轉換" Width="1070" Height="770"
+        MinWidth="440" MinHeight="470" Background="#F6F5F8" Foreground="#242237"
+        FontFamily="Inter, Microsoft JhengHei UI, PingFang TC, Noto Sans CJK TC, sans-serif"
+        WindowStartupLocation="CenterScreen">
+  <Window.Styles>
+    <StyleInclude Source="avares://PngToJpegConverter/WorkspaceStyles.axaml" />
+    <Style Selector="Grid#RightColumn">
+      <Setter Property="Grid.Column" Value="1" />
+    </Style>
+    <Style Selector="Grid#Workspace">
+      <Setter Property="Margin" Value="28,20,28,24" />
+    </Style>
+    <Style Selector="Border#DropHighlight">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Window.compact Grid#LeftColumn, Window.compact Grid#RightColumn">
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="Window.compact Grid#RightColumn">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="0,16,0,0" />
+    </Style>
+    <Style Selector="Window.compact Border#QueueCard">
+      <Setter Property="Height" Value="224" />
+    </Style>
+    <Style Selector="Window.compact Border#PreviewCard">
+      <Setter Property="Height" Value="236" />
+    </Style>
+    <Style Selector="Window.compact Grid#Workspace">
+      <Setter Property="Margin" Value="18,16,18,18" />
+    </Style>
+    <Style Selector="Window.compact TextBlock#BrandDescriptor, Window.small Viewbox#PhotoPrints">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Border#DropZone.dragging Border#DropHighlight">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </Window.Styles>
 
-    <Grid Grid.Row="1" ColumnDefinitions="3*,2*" ColumnSpacing="22">
-      <Border Background="White"
-              BorderBrush="#D8DDE5"
-              BorderThickness="1"
-              CornerRadius="8"
-              Padding="18">
-        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
-          <StackPanel Spacing="10">
-            <TextBlock Text="來源"
-                       FontSize="16"
-                       FontWeight="SemiBold"
-                       Foreground="#252A32" />
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-              <Button x:Name="ChooseFilesButton"
-                      Content="選擇圖片檔案"
-                      HorizontalAlignment="Stretch"
-                      Height="38"
-                      Click="ChooseFilesButton_Click" />
-              <Button x:Name="ChooseInputFolderButton"
-                      Grid.Column="1"
-                      Content="選擇輸入資料夾"
-                      HorizontalAlignment="Stretch"
-                      Height="38"
-                      Click="ChooseInputFolderButton_Click" />
-            </Grid>
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-              <TextBox x:Name="ImageUrlTextBox"
-                       Watermark="輸入圖片網址或本機圖片路徑"
-                       Height="38"
-                       VerticalContentAlignment="Center"
-                       KeyDown="ImageUrlTextBox_KeyDown" />
-              <Button x:Name="AddUrlButton"
-                      Grid.Column="1"
-                      Content="加入網址"
-                      Width="96"
-                      Height="38"
-                      Click="AddUrlButton_Click" />
-            </Grid>
-            <CheckBox x:Name="IncludeSubfoldersCheckBox"
-                      Content="包含子資料夾"
-                      IsChecked="True"
-                      Foreground="#252A32" />
-          </StackPanel>
-
-          <StackPanel Grid.Row="1" Spacing="8">
-            <TextBlock x:Name="SourceSummaryText"
-                       Text="尚未選擇檔案、資料夾或網址"
-                       TextWrapping="Wrap"
-                       Foreground="#626B79" />
-            <TextBlock x:Name="InputFolderText"
-                       Text=""
-                       TextWrapping="Wrap"
-                       Foreground="#626B79" />
-          </StackPanel>
-
-          <Border Grid.Row="2"
-                  Background="#FAFBFC"
-                  BorderBrush="#E2E6ED"
-                  BorderThickness="1"
-                  CornerRadius="8"
-                  Padding="10">
-            <ListBox x:Name="SelectedFilesList"
-                     Background="Transparent"
-                     BorderThickness="0"
-                     Foreground="#252A32" />
+  <Grid RowDefinitions="Auto,*">
+    <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,*" Height="62" Margin="28,0" MaxWidth="1410">
+        <StackPanel Orientation="Horizontal" Spacing="11" VerticalAlignment="Center">
+          <Border Background="#694AC8" CornerRadius="9" Width="33" Height="33">
+            <Path Data="{StaticResource Layers}" Classes="icon" Width="21" Height="21"
+                  Stroke="White" StrokeThickness="2" HorizontalAlignment="Center" />
           </Border>
+          <TextBlock Text="Framepress" FontSize="22" FontWeight="Bold" LetterSpacing="-0.85"
+                     VerticalAlignment="Center" />
+          <TextBlock x:Name="BrandDescriptor" Text="影像轉檔工具" Classes="muted"
+                     VerticalAlignment="Center" Margin="5,2,0,0" />
+        </StackPanel>
+        <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
+                Background="#F6F5F8" CornerRadius="15" Padding="10,5" Margin="16,0,0,0"
+                ToolTip.Tip="{Binding #StatusText.Text}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="7">
+            <Ellipse x:Name="StatusDot" Fill="#4A8065" Width="7" Height="7" />
+            <TextBlock x:Name="StatusText" Grid.Column="1" Text="準備就緒" Classes="muted"
+                       FontSize="12" TextTrimming="CharacterEllipsis"
+                       AutomationProperties.LiveSetting="Polite" />
+          </Grid>
+        </Border>
+      </Grid>
+    </Border>
 
-          <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <StackPanel Spacing="8">
-              <TextBlock Text="JPEG 品質"
-                         FontWeight="SemiBold"
-                         Foreground="#252A32" />
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <Slider x:Name="QualitySlider"
-                        Minimum="1"
-                        Maximum="100"
-                        Value="100"
-                        TickFrequency="1"
-                        IsSnapToTickEnabled="True"
-                        PropertyChanged="QualitySlider_PropertyChanged" />
-                <TextBlock x:Name="QualityText"
-                           Grid.Column="1"
-                           Text="100%"
-                           Width="44"
-                           VerticalAlignment="Center"
-                           TextAlignment="Right"
-                           Foreground="#252A32" />
+    <ScrollViewer x:Name="WorkspaceScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto" SizeChanged="WorkspaceScroll_SizeChanged">
+      <Grid x:Name="Workspace" RowDefinitions="Auto,*" RowSpacing="20" MaxWidth="1410">
+        <StackPanel Spacing="3">
+          <TextBlock Text="JPEG 批次轉換" FontWeight="Bold" FontSize="31" LetterSpacing="-0.6" />
+          <TextBlock Classes="muted" Text="將多種圖片格式轉為 JPEG，透明區域會以白底輸出。" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="1.55*,*" RowDefinitions="*,Auto" ColumnSpacing="18">
+          <Grid x:Name="LeftColumn" RowDefinitions="Auto,*" RowSpacing="16">
+            <Border Classes="card">
+              <StackPanel>
+                <Border x:Name="DropZone" DragDrop.AllowDrop="True" CornerRadius="14,14,0,0"
+                        ClipToBounds="True">
+                  <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,80%" EndPoint="100%,20%">
+                      <GradientStop Offset="0" Color="#302644" />
+                      <GradientStop Offset="1" Color="#514078" />
+                    </LinearGradientBrush>
+                  </Border.Background>
+                  <Grid MinHeight="164">
+                    <!-- A pair of illustrated photo prints, drawn at device resolution. -->
+                    <Viewbox x:Name="PhotoPrints" Width="190" Height="151" Margin="0,0,5,0"
+                             IsHitTestVisible="False" HorizontalAlignment="Right" VerticalAlignment="Center">
+                      <Canvas Width="200" Height="154">
+                        <Canvas Width="128" Height="92" Canvas.Left="50" Canvas.Top="26"
+                                RenderTransform="rotate(12deg)">
+                          <Rectangle Width="128" Height="92" RadiusX="5" RadiusY="5" Fill="#BDA9F2" />
+                          <Rectangle Canvas.Left="5" Canvas.Top="5" Width="118" Height="80" Fill="#9B83D3" />
+                          <Path Data="M5,70 L40,39 L59,54 L84,31 L123,64 V85 H5 Z" Fill="#7663AA" />
+                        </Canvas>
+                        <Canvas Width="132" Height="104" Canvas.Left="23" Canvas.Top="35"
+                                RenderTransform="rotate(-9deg)">
+                          <Rectangle Canvas.Top="3" Canvas.Left="1" Width="132" Height="104"
+                                     RadiusX="5" RadiusY="5" Fill="#332842" Opacity="0.36" />
+                          <Rectangle Width="132" Height="104" RadiusX="5" RadiusY="5" Fill="#FEF3DE" />
+                          <Path Data="M6,6 H126 V86 H6 Z" Fill="#F2B082" />
+                          <Ellipse Canvas.Left="78" Canvas.Top="13" Width="28" Height="28" Fill="#FFF0BC" />
+                          <Path Data="M6,62 C25,57 37,34 58,38 C81,41 81,56 104,48 Q114,42 126,42 V86 H6 Z" Fill="#C88597" />
+                          <Path Data="M6,57 C29,52 41,62 60,63 C84,64 94,47 126,52 V86 H6 Z" Fill="#826A9E" />
+                          <Path Data="M6,75 C32,76 45,57 72,62 C94,66 105,76 126,69 V86 H6 Z" Fill="#50456C" />
+                          <Rectangle Canvas.Left="8" Canvas.Top="93" Width="19" Height="2" Fill="#AA987E" />
+                          <Rectangle Canvas.Left="30" Canvas.Top="93" Width="7" Height="2" Fill="#D7C7AD" />
+                          <Ellipse Canvas.Left="117" Canvas.Top="91" Width="5" Height="5" Fill="#BCA78E" />
+                        </Canvas>
+                        <Path Data="M29,9 Q30,16 36,17 Q30,18 29,25 Q28,18 22,17 Q28,16 29,9 Z"
+                              Fill="#EAD9FF" />
+                        <Path Data="M174,115 Q175,123 182,124 Q175,125 174,133 Q173,125 166,124 Q173,123 174,115 Z"
+                              Fill="#E6C9A1" />
+                      </Canvas>
+                    </Viewbox>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Margin="22,20" Spacing="4">
+                      <TextBlock x:Name="DropTitle" Text="拖曳圖片至此" FontWeight="Bold" FontSize="23" Foreground="White" />
+                      <TextBlock Text="支援 PNG、WebP、HEIC 等格式" Foreground="#DFD8EC" FontSize="13" />
+                      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+                        <Button Classes="browse" x:Name="ChooseFilesButton" Click="ChooseFilesButton_Click">
+                          <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Path Classes="icon" Data="{StaticResource Plus}" Width="13" Height="13" />
+                            <TextBlock Text="選擇圖片" />
+                          </StackPanel>
+                        </Button>
+                        <Button Classes="ghost" x:Name="ChooseInputFolderButton" Click="ChooseInputFolderButton_Click">
+                          <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Path Classes="icon" Data="{StaticResource Folder}" />
+                            <TextBlock Text="選擇資料夾" />
+                          </StackPanel>
+                        </Button>
+                      </StackPanel>
+                    </StackPanel>
+                    <Border x:Name="DropHighlight" IsHitTestVisible="False" Margin="3" CornerRadius="11,11,2,2"
+                            BorderBrush="#E1C8FF" BorderThickness="2" Background="#0CFFFFFF" />
+                  </Grid>
+                </Border>
+                <StackPanel Margin="18,14,18,12" Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBox x:Name="ImageUrlTextBox" CornerRadius="7" MinHeight="36"
+                             VerticalContentAlignment="Center" BorderBrush="{StaticResource Line}" FontSize="13"
+                             Watermark="貼上圖片網址或本機路徑" AutomationProperties.Name="圖片網址或本機路徑"
+                             KeyDown="ImageUrlTextBox_KeyDown">
+                      <TextBox.InnerLeftContent>
+                        <Path Classes="icon" Data="{StaticResource Link}" Stroke="#777286" Margin="10,0,1,0" />
+                      </TextBox.InnerLeftContent>
+                    </TextBox>
+                    <Button x:Name="AddUrlButton" Classes="tinted" Grid.Column="1" Content="加入"
+                            MinWidth="54" Click="AddUrlButton_Click" />
+                  </Grid>
+                  <CheckBox x:Name="IncludeSubfoldersCheckBox" IsChecked="True" MinHeight="28"
+                            FontSize="12" Foreground="{StaticResource Muted}" Content="匯入資料夾時包含子資料夾" />
+                  <TextBlock x:Name="InputFolderText" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis"
+                             ToolTip.Tip="{Binding #InputFolderText.Text}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border x:Name="QueueCard" Grid.Row="1" Classes="card" MinHeight="165">
+              <Grid RowDefinitions="Auto,*">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8" Margin="18,12,14,10">
+                  <Path Classes="icon sectionIcon" Data="{StaticResource Layers}" />
+                  <TextBlock Grid.Column="1" Classes="section" Text="轉換清單" />
+                  <Border Grid.Column="2" Padding="8,2" CornerRadius="10" HorizontalAlignment="Left"
+                          VerticalAlignment="Center" Background="{StaticResource SoftViolet}">
+                    <TextBlock x:Name="SourceSummaryText" FontSize="12" FontWeight="SemiBold" Foreground="#6144A7" />
+                  </Border>
+                  <Button x:Name="ClearButton" Grid.Column="3" Classes="quiet" Click="ClearButton_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Path Classes="icon" Data="{StaticResource Trash}" Width="13" Height="13" />
+                      <TextBlock Text="清空" FontSize="12" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+                  <Grid>
+                    <ListBox x:Name="SelectedFilesList" Margin="8,5" Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="轉換清單"
+                             SelectionChanged="SelectedFilesList_SelectionChanged">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate>
+                          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="11"
+                                ToolTip.Tip="{ReflectionBinding Identity}">
+                            <Border Width="33" Height="33" CornerRadius="7" Background="#F0EDF6">
+                              <Path Classes="icon" Data="{StaticResource Picture}" Stroke="#7F6C9D" Width="16"
+                                    Height="16" HorizontalAlignment="Center" />
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{ReflectionBinding DisplayName}" FontWeight="Medium"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="{ReflectionBinding OriginLabel}" Classes="muted"
+                                       FontSize="12" VerticalAlignment="Center" />
+                          </Grid>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel x:Name="EmptyQueue" IsHitTestVisible="False" HorizontalAlignment="Center"
+                                VerticalAlignment="Center" Spacing="5" Margin="0,9">
+                      <Border CornerRadius="12" Background="#F2F0F7" Width="41" Height="41"
+                              HorizontalAlignment="Center" Margin="0,0,0,3">
+                        <Path Classes="icon" Data="{StaticResource Layers}" Width="21" Height="21"
+                              Stroke="#8C7DAB" HorizontalAlignment="Center" />
+                      </Border>
+                      <TextBlock Text="清單中尚無圖片" FontWeight="SemiBold" TextAlignment="Center" />
+                      <TextBlock Text="加入圖片後，可在清單中選取並預覽。" Classes="muted" FontSize="12" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
               </Grid>
-            </StackPanel>
-            <Button x:Name="ClearButton"
-                    Grid.Column="1"
-                    Content="清除"
-                    Width="82"
-                    Height="38"
-                    VerticalAlignment="Bottom"
-                    Click="ClearButton_Click" />
+            </Border>
+          </Grid>
+
+          <Grid x:Name="RightColumn" RowDefinitions="*,Auto" RowSpacing="16">
+            <Border x:Name="PreviewCard" Classes="card" MinHeight="164">
+              <Grid RowDefinitions="Auto,*,Auto" Margin="17,13,17,15" RowSpacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="icon sectionIcon" Data="{StaticResource Frame}" />
+                  <TextBlock Text="圖片預覽" Classes="section" />
+                </StackPanel>
+                <Border Grid.Row="1" CornerRadius="8" ClipToBounds="True" Background="{StaticResource Checkerboard}"
+                        BorderBrush="#E8E5EE" BorderThickness="1">
+                  <Grid>
+                    <Image x:Name="PreviewImage" Stretch="Uniform" Margin="4" />
+                    <StackPanel x:Name="EmptyPreview" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <Path Classes="icon" Data="{StaticResource Picture}" Stroke="#9992A8" Width="30"
+                            Height="30" StrokeThickness="1.4" HorizontalAlignment="Center" />
+                      <TextBlock x:Name="PreviewHint" Text="等待選取圖片" FontSize="12" Foreground="#736C80" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+                <TextBlock x:Name="ImageInfoText" Grid.Row="2" FontSize="12" Classes="muted"
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #ImageInfoText.Text}" />
+              </Grid>
+            </Border>
+
+            <Border Grid.Row="1" Classes="card" Padding="17,14,17,16">
+              <StackPanel Spacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="icon sectionIcon" Data="{StaticResource Adjust}" />
+                  <TextBlock Text="輸出設定" Classes="section" />
+                </StackPanel>
+                <StackPanel>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="JPEG 品質" FontWeight="Medium" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" CornerRadius="5" Padding="7,2" Background="{StaticResource SoftViolet}">
+                      <TextBlock x:Name="QualityText" FontSize="13" FontWeight="Bold" Foreground="#6442AD" />
+                    </Border>
+                  </Grid>
+                  <Slider x:Name="QualitySlider" Minimum="1" Maximum="100" Value="100" TickFrequency="1"
+                          IsSnapToTickEnabled="True" AutomationProperties.Name="JPEG 品質" />
+                </StackPanel>
+                <Border Height="1" Background="{StaticResource Line}" />
+                <StackPanel Spacing="3">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="輸出資料夾" FontWeight="Medium" VerticalAlignment="Center" />
+                    <Button x:Name="ChooseOutputFolderButton" Grid.Column="1" Classes="quiet" Foreground="#6545AB"
+                            Content="變更" AutomationProperties.Name="變更輸出資料夾" Click="ChooseOutputFolderButton_Click" />
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="7">
+                    <Path Classes="icon" Data="{StaticResource Folder}" Stroke="#797483" Height="14" Width="14" />
+                    <TextBlock x:Name="OutputFolderText" Grid.Column="1" Text="本機圖片存回原資料夾" Classes="muted"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #OutputFolderText.Text}" />
+                  </Grid>
+                  <TextBlock x:Name="DefaultOutputHint" Classes="muted" Margin="21,0,0,0" FontSize="12"
+                             Text="網址圖片存至程式資料夾" />
+                </StackPanel>
+                <ProgressBar x:Name="ConversionProgress" Height="4" Foreground="{StaticResource Violet}"
+                             IsVisible="False" AutomationProperties.Name="轉檔進度" />
+                <Button x:Name="ConvertButton" Classes="convert" Click="ConvertButton_Click" IsEnabled="False">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock x:Name="ConvertLabel" Text="轉換成 JPEG" VerticalAlignment="Center" />
+                    <Path Classes="icon" Data="{StaticResource Arrow}" Width="16" Height="16" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Border>
           </Grid>
         </Grid>
-      </Border>
-
-      <Border Grid.Column="1"
-              Background="White"
-              BorderBrush="#D8DDE5"
-              BorderThickness="1"
-              CornerRadius="8"
-              Padding="22">
-        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="18">
-          <StackPanel Spacing="10">
-            <TextBlock Text="輸出"
-                       FontSize="18"
-                       FontWeight="SemiBold"
-                       Foreground="#252A32" />
-            <Button x:Name="ChooseOutputFolderButton"
-                    Content="選擇輸出資料夾"
-                    Height="38"
-                    HorizontalAlignment="Stretch"
-                    Click="ChooseOutputFolderButton_Click" />
-            <TextBlock x:Name="OutputFolderText"
-                       Text="未選擇時會輸出到每個本機圖片的原資料夾；網址圖片會輸出到程式資料夾"
-                       TextWrapping="Wrap"
-                       Foreground="#626B79" />
-          </StackPanel>
-
-          <StackPanel Grid.Row="1"
-                      VerticalAlignment="Center"
-                      Spacing="12">
-            <Border Background="#FAFBFC"
-                    BorderBrush="#E2E6ED"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Height="230"
-                    Padding="12">
-              <Image x:Name="PreviewImage"
-                     Stretch="Uniform" />
-            </Border>
-            <TextBlock x:Name="ImageInfoText"
-                       Text="等待選取圖片"
-                       FontSize="15"
-                       FontWeight="SemiBold"
-                       TextAlignment="Center"
-                       TextWrapping="Wrap"
-                       Foreground="#252A32" />
-            <TextBlock x:Name="StatusText"
-                       Text=""
-                       TextWrapping="Wrap"
-                       TextAlignment="Center"
-                       Foreground="#1F7A4D" />
-          </StackPanel>
-
-          <Button x:Name="ConvertButton"
-                  Grid.Row="2"
-                  Content="全部轉換成 JPEG"
-                  Height="42"
-                  HorizontalAlignment="Stretch"
-                  IsEnabled="False"
-                  Click="ConvertButton_Click" />
-        </Grid>
-      </Border>
-    </Grid>
+      </Grid>
+    </ScrollViewer>
   </Grid>
 </Window>
